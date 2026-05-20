@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHAURYA SORAYAN // INTELLIGENCE DIVISION</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+<style>
+/* ══════════════════════════════════════════
+   VARIABLES + RESET
+══════════════════════════════════════════ */
+:root {
+  --bg:      #020508;
+  --surface: #04080f;
+  --card:    #070d18;
+  --glass:   rgba(7,13,24,.72);
+  --border:  rgba(0,229,255,.1);
+  --ba:      0deg;
+  --cyan:    #00e5ff;
+  --cyan-d:  #008aaa;
+  --amber:   #ff8c00;
+  --green:   #00ff88;
+  --red:     #ff3344;
+  --text:    #c0d4e4;
+  --text2:   #7a90a4;
+  --muted:   #3a4f62;
+  --display: 'Orbitron', sans-serif;
+  --grotesk: 'Space Grotesk', sans-serif;
+  --mono:    'Share Tech Mono', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; cursor: none; }
+html { scroll-behavior: auto; }
+body { background: var(--bg); color: var(--text); font-family: var(--grotesk); overflow-x: hidden; }
+a { text-decoration: none; color: inherit; }
+img { display: block; }
+button { border: none; background: none; font-family: inherit; }
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--cyan-d); border-radius: 3px; }
+
+/* ══════════════════════════════════════════
+   CURSOR
+══════════════════════════════════════════ */
+#cur {
+  position: fixed; width: 24px; height: 24px;
+  border: 1.5px solid rgba(0,229,255,.7); border-radius: 50%;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: width .2s, height .2s, border-color .2s, background .2s;
+}
+#cur-dot {
+  position: fixed; width: 4px; height: 4px;
+  background: var(--cyan); border-radius: 50%;
+  pointer-events: none; z-index: 9999;
+  transform: translate(-50%,-50%);
+  box-shadow: 0 0 8px var(--cyan);
+}
+#cur.hover { width: 44px; height: 44px; background: rgba(0,229,255,.06); border-color: var(--amber); }
+#cur-glow {
+  position: fixed; width: 480px; height: 480px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,229,255,.048) 0%, transparent 65%);
+  pointer-events: none; z-index: 1;
+  transform: translate(-50%,-50%);
+  will-change: left, top;
+}
+
+/* ══════════════════════════════════════════
+   SCANLINES + PROGRESS
+══════════════════════════════════════════ */
+#scanlines {
+  position: fixed; inset: 0; z-index: 8500; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,.055) 2px, rgba(0,0,0,.055) 4px);
+}
+#progress {
+  position: fixed; top: 0; left: 0; height: 2px; z-index: 8000; width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--amber), var(--cyan));
+  background-size: 200% 100%;
+  animation: progress-shimmer 2s linear infinite;
+  transition: width .1s linear;
+}
+@keyframes progress-shimmer { to { background-position: 200% 0; } }
+
+/* ══════════════════════════════════════════
+   AMBIENT BLOBS
+══════════════════════════════════════════ */
+#ambient {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+}
+.blob {
+  position: absolute; border-radius: 50%; filter: blur(130px); opacity: .08;
+}
+.blob-1 { width: 560px; height: 560px; background: var(--cyan); top: -160px; left: -120px; animation: b1 14s ease-in-out infinite alternate; }
+.blob-2 { width: 440px; height: 440px; background: var(--amber); bottom: 10%; right: -80px; animation: b2 11s ease-in-out infinite alternate; }
+.blob-3 { width: 380px; height: 380px; background: var(--green); top: 55%; left: 35%; opacity: .05; animation: b3 16s ease-in-out infinite alternate; }
+@keyframes b1 { to { transform: translate(70px, 90px) scale(1.1); } }
+@keyframes b2 { to { transform: translate(-60px, -70px) scale(1.08); } }
+@keyframes b3 { to { transform: translate(50px, -55px) scale(1.12); } }
+
+/* ══════════════════════════════════════════
+   BOOT SCREEN
+══════════════════════════════════════════ */
+#boot {
+  position: fixed; inset: 0; z-index: 7000;
+  background: #000;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+  padding: 4rem clamp(1.5rem, 6vw, 6rem);
+  font-family: var(--mono);
+  transition: opacity .9s ease, visibility .9s;
+}
+#boot.off { opacity: 0; visibility: hidden; pointer-events: none; }
+#boot-ascii {
+  font-size: clamp(.45rem, .8vw, .72rem); line-height: 1.3;
+  color: var(--cyan); white-space: pre; margin-bottom: 2rem; opacity: .6;
+}
+#boot-lines { display: flex; flex-direction: column; gap: .5rem; font-size: clamp(.7rem, 1.2vw, .82rem); }
+.bl { color: #4dff91; opacity: 0; transform: translateX(-10px); transition: opacity .3s, transform .3s; }
+.bl.on { opacity: 1; transform: translateX(0); }
+.bl.dim { color: var(--text2); }
+.bl.hl  { color: var(--cyan); font-weight: bold; letter-spacing: .06em; }
+.bl.am  { color: var(--amber); }
+#boot-btn {
+  margin-top: 2.5rem; opacity: 0; transition: opacity .4s;
+  padding: .8rem 2.2rem; border: 1px solid var(--cyan);
+  color: var(--cyan); font-family: var(--mono); font-size: .82rem;
+  letter-spacing: .18em; text-transform: uppercase; cursor: pointer !important;
+  animation: pulse-c 2s ease infinite;
+}
+#boot-btn:hover { background: rgba(0,229,255,.08); }
+#boot-btn.on { opacity: 1; }
+@keyframes pulse-c {
+  0%,100% { box-shadow: 0 0 0 0 rgba(0,229,255,.35); }
+  50%      { box-shadow: 0 0 0 10px rgba(0,229,255,0); }
+}
+
+/* ══════════════════════════════════════════
+   NAV
+══════════════════════════════════════════ */
+#nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 5000;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: .9rem clamp(1.5rem, 4vw, 3rem);
+  background: rgba(2,5,8,.82);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-bottom: 1px solid var(--border);
+  transition: background .4s;
+}
+.nav-logo {
+  font-family: var(--display); font-size: .82rem; font-weight: 700;
+  color: var(--cyan); letter-spacing: .1em;
+}
+.nav-logo b { color: var(--amber); font-weight: 900; }
+nav ul { display: flex; gap: 2.2rem; list-style: none; }
+nav a {
+  font-family: var(--mono); font-size: .68rem; color: var(--muted);
+  letter-spacing: .12em; text-transform: uppercase; transition: color .25s; position: relative;
+}
+nav a::after {
+  content: ''; position: absolute; bottom: -4px; left: 0; right: 0;
+  height: 1px; background: var(--cyan); transform: scaleX(0);
+  transform-origin: left; transition: transform .3s ease;
+}
+nav a:hover, nav a.active { color: var(--cyan); }
+nav a:hover::after, nav a.active::after { transform: scaleX(1); }
+.nav-pill {
+  font-family: var(--mono); font-size: .65rem;
+  display: flex; align-items: center; gap: .55rem; color: var(--muted);
+}
+.nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink 2s ease infinite; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.2;} }
+
+/* ══════════════════════════════════════════
+   HERO
+══════════════════════════════════════════ */
+#hero {
+  position: relative; min-height: 100vh;
+  display: flex; align-items: center;
+  overflow: hidden; padding-top: 5rem;
+}
+#ptcl-cv { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+#planet-cv {
+  position: fixed; inset: 0; z-index: 2;
+  pointer-events: none; width: 100%; height: 100%;
+}
+.hero-inner {
+  position: relative; z-index: 10;
+  padding: 0 clamp(1.5rem, 6vw, 6rem); max-width: 700px;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: .6rem;
+  font-family: var(--mono); font-size: .65rem; letter-spacing: .2em; text-transform: uppercase;
+  color: var(--amber); padding: .4rem .9rem;
+  border: 1px solid rgba(255,140,0,.2); background: rgba(255,140,0,.05);
+  margin-bottom: 2rem; border-radius: 2px;
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+}
+.hero-badge::before { content: '▶'; font-size: .45rem; }
+
+.hero-h1 {
+  font-family: var(--display);
+  font-size: clamp(3.2rem, 8.5vw, 7.8rem);
+  font-weight: 900; line-height: .92; letter-spacing: -.02em;
+  margin-bottom: 1.5rem; overflow: visible;
+}
+.h1-solid {
+  display: block; color: #fff;
+  text-shadow: 0 0 60px rgba(0,229,255,.25), 0 0 120px rgba(0,229,255,.1);
+}
+.h1-hollow {
+  display: block;
+  -webkit-text-stroke: 2px rgba(0,229,255,.75);
+  color: transparent;
+  filter: drop-shadow(0 0 30px rgba(0,229,255,.35));
+}
+
+.hero-type-line {
+  font-family: var(--mono); font-size: clamp(.82rem, 1.3vw, 1rem);
+  color: var(--cyan); margin-bottom: 2rem; min-height: 1.6em;
+}
+.hero-type-line::before { content: '> '; color: var(--amber); }
+#hero-cursor {
+  display: inline-block; width: 9px; height: 1em;
+  background: var(--cyan); vertical-align: middle;
+  animation: blink .65s step-end infinite;
+}
+
+.hero-desc {
+  font-size: clamp(.95rem, 1.4vw, 1.1rem); font-weight: 400;
+  color: var(--text2); line-height: 1.85; max-width: 540px;
+  margin-bottom: 3rem; letter-spacing: .01em;
+}
+
+.hero-btns { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 3.5rem; }
+
+.btn-primary {
+  font-family: var(--display); font-size: .65rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+  padding: .95rem 2.2rem; position: relative; overflow: hidden;
+  color: var(--bg); background: linear-gradient(135deg, var(--cyan), var(--cyan-d));
+  transition: box-shadow .35s, transform .2s;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+.btn-primary:hover {
+  box-shadow: 0 0 30px rgba(0,229,255,.5), 0 0 60px rgba(0,229,255,.2);
+  transform: translateY(-2px);
+}
+.btn-outline {
+  font-family: var(--display); font-size: .65rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase;
+  padding: .95rem 2.2rem; position: relative;
+  color: var(--amber); border: 1px solid rgba(255,140,0,.4);
+  transition: box-shadow .35s, background .3s, transform .2s;
+  overflow: hidden;
+}
+.btn-outline::before {
+  content: ''; position: absolute; inset: 0;
+  background: var(--amber); transform: translateX(-101%);
+  transition: transform .35s cubic-bezier(.4,0,.2,1);
+}
+.btn-outline:hover { color: var(--bg); transform: translateY(-2px); box-shadow: 0 0 24px rgba(255,140,0,.4); }
+.btn-outline:hover::before { transform: translateX(0); }
+.btn-outline span { position: relative; z-index: 1; }
+
+.hero-stats { display: flex; gap: 2.5rem; }
+.hstat { border-left: 2px solid rgba(0,229,255,.2); padding-left: 1.1rem; }
+.hstat-n {
+  font-family: var(--display); font-size: 1.5rem; font-weight: 900;
+  color: var(--cyan); text-shadow: 0 0 20px rgba(0,229,255,.5);
+}
+.hstat-l { font-family: var(--mono); font-size: .62rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-top: .15rem; }
+
+.hero-card {
+  position: absolute; right: 2.5rem; bottom: 2.5rem; z-index: 20;
+  display: flex; align-items: center; gap: 1rem;
+  padding: .9rem 1.3rem;
+  background: rgba(7,13,24,.8); backdrop-filter: blur(20px);
+  border: 1px solid rgba(0,229,255,.15);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  box-shadow: 0 8px 32px rgba(0,0,0,.4), 0 0 0 1px rgba(0,229,255,.06);
+}
+.hero-card-img {
+  width: 52px; height: 52px; border-radius: 50%;
+  border: 2px solid var(--cyan); overflow: hidden; flex-shrink: 0;
+  box-shadow: 0 0 20px rgba(0,229,255,.35), 0 0 40px rgba(0,229,255,.12);
+}
+.hero-card-img img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.hero-card-name { font-family: var(--mono); font-size: .76rem; font-weight: bold; color: #fff; }
+.hero-card-role { font-family: var(--mono); font-size: .62rem; color: var(--cyan); margin: .1rem 0; }
+.hero-card-status {
+  font-family: var(--mono); font-size: .6rem; color: var(--green);
+  display: flex; align-items: center; gap: .35rem;
+}
+.hero-card-status::before {
+  content: ''; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--green); box-shadow: 0 0 6px var(--green); display: inline-block;
+}
+
+/* ══════════════════════════════════════════
+   SECTION BASE
+══════════════════════════════════════════ */
+.section { padding: 7rem 0; position: relative; }
+.container { max-width: 1300px; margin: 0 auto; padding: 0 clamp(1.5rem, 5vw, 4.5rem); }
+
+.eyebrow {
+  font-family: var(--mono); font-size: .65rem; letter-spacing: .22em;
+  text-transform: uppercase; color: var(--cyan);
+  display: flex; align-items: center; gap: .65rem;
+  margin-bottom: .8rem; opacity: .9;
+}
+.eyebrow::before, .eyebrow::after { content: ''; height: 1px; background: var(--cyan); flex-shrink: 0; }
+.eyebrow::before { width: 28px; }
+.eyebrow::after  { width: 28px; }
+
+.sec-title {
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 3.5vw, 2.8rem);
+  font-weight: 900; line-height: 1.05;
+  color: #fff; letter-spacing: -.015em; margin-bottom: 1rem;
+}
+.sec-title em { color: var(--cyan); font-style: normal; }
+.sec-sub {
+  font-size: 1.05rem; font-weight: 400; color: var(--text2);
+  line-height: 1.8; max-width: 560px; margin-bottom: 4rem; letter-spacing: .01em;
+}
+
+/* Reveal animations */
+.r  { opacity: 0; transform: translateY(26px); transition: opacity .75s ease, transform .75s ease; }
+.rl { opacity: 0; transform: translateX(-26px); transition: opacity .75s ease, transform .75s ease; }
+.rr { opacity: 0; transform: translateX(26px);  transition: opacity .75s ease, transform .75s ease; }
+.r.on,.rl.on,.rr.on { opacity: 1; transform: translate(0); }
+.d1 { transition-delay: .1s; } .d2 { transition-delay: .2s; }
+.d3 { transition-delay: .3s; } .d4 { transition-delay: .4s; }
+.d5 { transition-delay: .5s; }
+
+/* Glass card */
+.g-card {
+  background: var(--glass);
+  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border);
+  position: relative; overflow: hidden;
+  transition: border-color .4s, box-shadow .4s, transform .35s;
+}
+.g-card:hover {
+  border-color: rgba(0,229,255,.28);
+  box-shadow: 0 0 0 1px rgba(0,229,255,.1), 0 20px 60px rgba(0,0,0,.5), 0 0 80px rgba(0,229,255,.06);
+  transform: translateY(-5px);
+}
+/* Conic animated border overlay */
+.g-card::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit;
+  background: conic-gradient(from var(--ba), transparent 82%, rgba(0,229,255,.5) 88%, rgba(0,229,255,.18) 93%, transparent);
+  opacity: 0; transition: opacity .4s; pointer-events: none; z-index: 20;
+}
+.g-card:hover::after { opacity: 1; }
+/* Corner brackets */
+.g-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0;
+  width: 18px; height: 18px;
+  border-top: 2px solid rgba(0,229,255,.45);
+  border-left: 2px solid rgba(0,229,255,.45);
+  z-index: 21; pointer-events: none;
+}
+
+.sec-divider {
+  height: 1px; margin: 0;
+  background: linear-gradient(90deg, transparent, rgba(0,229,255,.12), rgba(255,140,0,.08), transparent);
+}
+
+/* ══════════════════════════════════════════
+   IDENTITY
+══════════════════════════════════════════ */
+.id-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 4rem; align-items: start; }
+.id-bio {
+  font-size: 1.06rem; font-weight: 400; color: var(--text2);
+  line-height: 1.9; margin-bottom: 1.75rem; letter-spacing: .01em;
+}
+.id-tags { display: flex; flex-wrap: wrap; gap: .5rem; }
+.id-tag {
+  font-family: var(--mono); font-size: .66rem; letter-spacing: .08em;
+  padding: .3rem .75rem; border: 1px solid var(--border);
+  color: var(--cyan); background: rgba(0,229,255,.04); transition: border-color .25s, background .25s;
+}
+.id-tag:hover { border-color: rgba(0,229,255,.35); background: rgba(0,229,255,.09); }
+.id-panels { display: flex; flex-direction: column; gap: .85rem; }
+.id-panel {
+  display: flex; align-items: center; gap: 1.25rem;
+  padding: 1.1rem 1.4rem;
+}
+.id-panel-ico {
+  font-family: var(--display); font-size: .58rem; font-weight: 800;
+  color: var(--amber); letter-spacing: .1em; width: 50px; flex-shrink: 0;
+}
+.id-panel-lbl { font-family: var(--mono); font-size: .62rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; margin-bottom: .2rem; }
+.id-panel-val { font-size: .95rem; font-weight: 500; color: var(--text); }
+
+/* ══════════════════════════════════════════
+   OPERATIONS
+══════════════════════════════════════════ */
+.ops-tabs { display: flex; gap: .5rem; margin-bottom: 3rem; flex-wrap: wrap; }
+.ops-tab {
+  font-family: var(--display); font-size: .62rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase;
+  padding: .65rem 1.5rem; border: 1px solid var(--border);
+  color: var(--muted); transition: all .25s; cursor: pointer !important;
+}
+.ops-tab.active {
+  color: var(--bg); background: var(--cyan); border-color: var(--cyan);
+  box-shadow: 0 0 20px rgba(0,229,255,.4);
+}
+.ops-tab:not(.active):hover { color: var(--cyan); border-color: rgba(0,229,255,.3); }
+.ops-panel { display: none; grid-template-columns: 1fr 1fr; gap: 3.5rem; align-items: center; }
+.ops-panel.active { display: grid; }
+.ops-cv-wrap {
+  aspect-ratio: 1; position: relative; overflow: hidden;
+  background: rgba(4,8,15,.9); border: 1px solid var(--border);
+  box-shadow: inset 0 0 60px rgba(0,0,0,.4), 0 0 40px rgba(0,229,255,.04);
+}
+.ops-cv-wrap canvas { width: 100% !important; height: 100% !important; }
+.ops-cv-label {
+  position: absolute; bottom: .8rem; left: 1rem;
+  font-family: var(--mono); font-size: .6rem; color: var(--muted); letter-spacing: .1em;
+}
+.ops-cv-wrap::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 2px; background: linear-gradient(90deg, var(--cyan), transparent);
+  z-index: 5; opacity: .5;
+}
+.ops-info-tag {
+  font-family: var(--mono); font-size: .62rem; letter-spacing: .16em;
+  color: var(--amber); text-transform: uppercase; margin-bottom: .75rem;
+}
+.ops-info-h {
+  font-family: var(--display); font-size: 1.3rem; font-weight: 800;
+  color: #fff; margin-bottom: .85rem; line-height: 1.2;
+}
+.ops-info-p { font-size: 1rem; color: var(--text2); line-height: 1.85; margin-bottom: 1.5rem; }
+.ops-feats { display: flex; flex-direction: column; gap: .65rem; }
+.ops-feat {
+  display: flex; align-items: center; gap: .75rem;
+  font-family: var(--mono); font-size: .74rem; color: var(--text2);
+}
+.ops-feat::before { content: '▷'; color: var(--cyan); font-size: .55rem; flex-shrink: 0; }
+
+/* ══════════════════════════════════════════
+   MISSIONS
+══════════════════════════════════════════ */
+.missions-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1.25rem;
+}
+.mc {
+  position: relative; overflow: hidden; cursor: pointer !important;
+  background: var(--glass); backdrop-filter: blur(20px);
+  border: 1px solid rgba(0,229,255,.08);
+  transition: border-color .4s, box-shadow .4s, transform .4s;
+}
+.mc::before {
+  content: ''; position: absolute; inset: 0;
+  background-image: var(--bg-img, none);
+  background-size: cover; background-position: center;
+  opacity: .055; transition: opacity .5s; z-index: 0;
+}
+.mc:hover { border-color: rgba(0,229,255,.3); transform: translateY(-6px); box-shadow: 0 24px 64px rgba(0,0,0,.5), 0 0 80px rgba(0,229,255,.07); }
+.mc:hover::before { opacity: .14; }
+.mc > * { position: relative; z-index: 1; }
+/* corner bracket */
+.mc::after {
+  content: ''; position: absolute; top: 0; left: 0;
+  width: 16px; height: 16px;
+  border-top: 2px solid rgba(0,229,255,.4); border-left: 2px solid rgba(0,229,255,.4);
+  pointer-events: none; z-index: 2;
+}
+.mc-head {
+  padding: .9rem 1.2rem .75rem;
+  border-bottom: 1px solid rgba(0,229,255,.07);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.mc-cls { font-family: var(--mono); font-size: .58rem; letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+.mc-id  { font-family: var(--mono); font-size: .58rem; color: var(--muted); }
+.mc-body { padding: 1.2rem; }
+.mc-title {
+  font-family: var(--display); font-size: .88rem; font-weight: 700;
+  color: #fff; line-height: 1.3; margin-bottom: .6rem;
+}
+.mc-desc {
+  font-size: .88rem; color: var(--text2); line-height: 1.75; margin-bottom: 1rem;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.mc-stack { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: 1rem; }
+.mc-chip {
+  font-family: var(--mono); font-size: .6rem; letter-spacing: .04em;
+  padding: .2rem .55rem; border: 1px solid rgba(0,229,255,.12); color: var(--cyan);
+  background: rgba(0,229,255,.04);
+}
+.mc-foot {
+  padding: .75rem 1.2rem;
+  border-top: 1px solid rgba(0,229,255,.07);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.mc-link {
+  font-family: var(--mono); font-size: .63rem; letter-spacing: .08em;
+  color: var(--muted); padding: .28rem .65rem;
+  border: 1px solid rgba(0,229,255,.1); margin-right: .4rem;
+  transition: color .2s, border-color .25s, box-shadow .25s; cursor: pointer !important;
+}
+.mc-link:hover { color: var(--cyan); border-color: rgba(0,229,255,.4); box-shadow: 0 0 12px rgba(0,229,255,.15); }
+.mc-open { font-family: var(--mono); font-size: .62rem; color: var(--muted); display: flex; align-items: center; gap: .35rem; }
+.mc-open::after { content: '→'; color: var(--cyan); }
+
+/* ══════════════════════════════════════════
+   CAPABILITIES
+══════════════════════════════════════════ */
+.cap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4.5rem; }
+.cap-sub-title {
+  font-family: var(--display); font-size: .68rem; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--amber);
+  margin-bottom: 2rem; padding-bottom: .75rem; border-bottom: 1px solid rgba(255,140,0,.1);
+}
+.sk { margin-bottom: 1.5rem; }
+.sk-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: .72rem; color: var(--text2); margin-bottom: .4rem; }
+.sk-pct { color: var(--cyan); }
+.sk-track { height: 2px; background: rgba(255,255,255,.05); position: relative; overflow: hidden; }
+.sk-fill {
+  height: 100%; width: 0%; transition: width 1.4s cubic-bezier(.4,0,.2,1);
+  background: linear-gradient(90deg, var(--cyan), var(--cyan-d));
+  box-shadow: 0 0 10px rgba(0,229,255,.6);
+}
+.sk.am .sk-fill { background: linear-gradient(90deg, var(--amber), #c86000); box-shadow: 0 0 10px rgba(255,140,0,.5); }
+.sk.am .sk-pct { color: var(--amber); }
+.tech-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: .5rem; margin-top: 1rem; }
+.t-chip {
+  padding: .55rem; text-align: center;
+  font-family: var(--mono); font-size: .63rem;
+  border: 1px solid rgba(0,229,255,.08); color: var(--text2);
+  background: rgba(0,229,255,.03);
+  transition: color .25s, border-color .25s, background .25s;
+}
+.t-chip:hover { color: var(--cyan); border-color: rgba(0,229,255,.3); background: rgba(0,229,255,.07); }
+
+/* ══════════════════════════════════════════
+   VAULT
+══════════════════════════════════════════ */
+.vault-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; }
+.v-col-title {
+  font-family: var(--display); font-size: .68rem; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--cyan);
+  padding-bottom: .75rem; border-bottom: 1px solid rgba(0,229,255,.1); margin-bottom: 1.5rem;
+}
+.cert {
+  padding: 1rem 1.3rem; background: var(--glass); backdrop-filter: blur(16px);
+  border: 1px solid rgba(0,229,255,.08); border-left: 2px solid var(--cyan);
+  margin-bottom: .7rem;
+  transition: border-left-color .3s, box-shadow .3s;
+}
+.cert:hover { border-left-color: var(--amber); box-shadow: 0 0 24px rgba(0,229,255,.05); }
+.cert-name { font-size: .95rem; font-weight: 500; color: var(--text); margin-bottom: .2rem; }
+.cert-by   { font-family: var(--mono); font-size: .62rem; color: var(--muted); letter-spacing: .08em; }
+.ach { display: flex; gap: .9rem; padding: .9rem 0; border-bottom: 1px solid rgba(0,229,255,.06); align-items: flex-start; }
+.ach:last-child { border-bottom: none; }
+.ach-ico {
+  font-family: var(--display); font-size: .56rem; font-weight: 800; color: var(--amber);
+  letter-spacing: .06em; flex-shrink: 0; padding-top: .1rem; width: 36px; text-align: center;
+  text-shadow: 0 0 12px rgba(255,140,0,.5);
+}
+.ach-txt { font-size: .94rem; color: var(--text2); line-height: 1.65; }
+.edu {
+  position: relative; padding: 1.2rem 1.4rem 1.2rem 1.9rem;
+  background: var(--glass); backdrop-filter: blur(16px);
+  border: 1px solid rgba(0,229,255,.08); border-left: 2px solid var(--cyan);
+}
+.edu::before {
+  content: ''; position: absolute; left: -5px; top: 1.4rem;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--cyan); box-shadow: 0 0 10px var(--cyan);
+}
+.edu-deg  { font-family: var(--display); font-size: .75rem; font-weight: 800; color: #fff; margin-bottom: .25rem; }
+.edu-inst { font-size: .95rem; font-weight: 500; color: var(--cyan); margin-bottom: .2rem; }
+.edu-yr   { font-family: var(--mono); font-size: .62rem; color: var(--muted); }
+
+/* ══════════════════════════════════════════
+   TERMINAL
+══════════════════════════════════════════ */
+.term-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: start; }
+.term-links { display: flex; flex-direction: column; gap: .85rem; margin-top: 2rem; }
+.t-link {
+  display: flex; align-items: center; gap: 1rem; padding: 1rem 1.3rem;
+  background: var(--glass); backdrop-filter: blur(16px);
+  border: 1px solid rgba(0,229,255,.08);
+  transition: border-color .3s, box-shadow .3s;
+}
+.t-link:hover { border-color: rgba(0,229,255,.28); box-shadow: 0 0 24px rgba(0,229,255,.05); }
+.t-lbl { font-family: var(--mono); font-size: .63rem; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; width: 75px; flex-shrink: 0; }
+.t-val { font-size: .94rem; font-weight: 400; color: var(--text); }
+
+.term-form {
+  background: var(--glass); backdrop-filter: blur(22px);
+  border: 1px solid rgba(0,229,255,.1); padding: 2.2rem;
+  position: relative; overflow: hidden;
+}
+.term-form::before { /* scan line */
+  content: ''; position: absolute; left: 0; right: 0; height: 1px; top: 0;
+  background: linear-gradient(90deg, transparent, rgba(0,229,255,.35), transparent);
+  animation: scan 4s linear infinite; pointer-events: none;
+}
+@keyframes scan { from { top: 0; } to { top: 100%; } }
+.f-label {
+  font-family: var(--mono); font-size: .63rem; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted); display: block; margin-bottom: .4rem;
+}
+.f-input {
+  width: 100%; background: rgba(0,0,0,.3); border: 1px solid rgba(0,229,255,.1);
+  color: var(--text); font-family: var(--grotesk); font-size: .95rem;
+  padding: .72rem .9rem; margin-bottom: 1.2rem; outline: none;
+  transition: border-color .3s, box-shadow .3s;
+}
+.f-input:focus { border-color: rgba(0,229,255,.4); box-shadow: 0 0 16px rgba(0,229,255,.07); }
+textarea.f-input { resize: vertical; min-height: 105px; }
+.f-submit {
+  width: 100%; font-family: var(--display); font-size: .68rem; font-weight: 700;
+  letter-spacing: .16em; text-transform: uppercase;
+  padding: .95rem;
+  background: linear-gradient(135deg, var(--cyan), var(--cyan-d));
+  color: var(--bg); cursor: pointer !important;
+  transition: opacity .25s, box-shadow .3s;
+}
+.f-submit:hover { opacity: .88; box-shadow: 0 0 28px rgba(0,229,255,.45); }
+
+/* ══════════════════════════════════════════
+   FOOTER
+══════════════════════════════════════════ */
+footer {
+  padding: 2rem clamp(1.5rem, 5vw, 4.5rem);
+  border-top: 1px solid rgba(0,229,255,.07);
+  background: var(--surface);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.f-logo { font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.f-copy { font-family: var(--mono); font-size: .64rem; color: var(--muted); }
+
+/* ══════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════ */
+.proj-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.82); backdrop-filter: blur(14px);
+  z-index: 6000; opacity: 0; pointer-events: none; transition: opacity .4s;
+}
+.proj-backdrop.open { opacity: 1; pointer-events: all; }
+.proj-modal {
+  position: fixed; top: 0; right: 0;
+  width: min(92vw, 960px); height: 100vh;
+  z-index: 6001; display: grid; grid-template-columns: 1fr 1fr;
+  transform: translateX(110%);
+  transition: transform .55s cubic-bezier(.22,1,.36,1);
+  overflow: hidden;
+  box-shadow: -30px 0 100px rgba(0,229,255,.12);
+}
+.proj-modal.open { transform: translateX(0); }
+.modal-x {
+  position: absolute; top: 1rem; right: 1rem; z-index: 20;
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid rgba(0,229,255,.3); background: rgba(2,5,8,.7);
+  color: var(--cyan); font-size: 1.3rem; line-height: 1;
+  cursor: pointer !important; display: flex; align-items: center; justify-content: center;
+  transition: all .25s;
+}
+.modal-x:hover { background: rgba(0,229,255,.1); transform: scale(1.1) rotate(90deg); }
+.modal-L {
+  background: rgba(4,8,14,.95); backdrop-filter: blur(24px);
+  border-right: 1px solid rgba(0,229,255,.08);
+  padding: 3.5rem 2rem 2rem; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 1.5rem;
+  scrollbar-width: thin; scrollbar-color: var(--muted) transparent;
+}
+.m-cls {
+  font-family: var(--mono); font-size: .6rem; letter-spacing: .18em;
+  text-transform: uppercase; color: var(--amber);
+  display: flex; align-items: center; gap: .5rem;
+}
+.m-cls::before { content: ''; width: 18px; height: 1px; background: var(--amber); }
+.m-head-title { font-family: var(--display); font-size: 1rem; font-weight: 800; color: #fff; line-height: 1.3; }
+.m-desc { font-size: .95rem; color: var(--text2); line-height: 1.9; }
+.m-stack-lbl { font-family: var(--mono); font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .5rem; }
+.m-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.m-chip { padding: .25rem .65rem; font-family: var(--mono); font-size: .66rem; border: 1px solid rgba(0,229,255,.15); color: var(--cyan); background: rgba(0,229,255,.04); }
+.m-foot { display: flex; gap: .65rem; margin-top: auto; padding-top: .5rem; }
+.m-btn-gh   { font-family: var(--mono); font-size: .7rem; padding: .55rem 1.1rem; border: 1px solid rgba(0,229,255,.3); color: var(--cyan); transition: background .25s; cursor: pointer !important; }
+.m-btn-gh:hover { background: rgba(0,229,255,.08); }
+.m-btn-live { font-family: var(--mono); font-size: .7rem; padding: .55rem 1.1rem; background: linear-gradient(135deg, var(--cyan), var(--cyan-d)); color: var(--bg); font-weight: 700; cursor: pointer !important; }
+.modal-R { position: relative; background: #020508; display: flex; flex-direction: column; overflow: hidden; }
+.m-cover { width: 100%; height: 60%; object-fit: cover; transform: scale(1.06); transition: transform .7s ease; }
+.proj-modal.open .m-cover { transform: scale(1); }
+.m-fade { position: absolute; left: 0; right: 0; top: 52%; height: 80px; background: linear-gradient(to bottom, transparent, #020508); pointer-events: none; }
+.m-title-box { padding: 1.5rem 1.75rem 2rem; flex: 1; display: flex; align-items: center; }
+.m-title-box h2 { font-family: var(--display); font-size: clamp(.88rem, 1.4vw, 1.3rem); font-weight: 800; color: #fff; line-height: 1.35; }
+.m-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(0,229,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,.025) 1px, transparent 1px); background-size: 44px 44px; }
+@media(max-width:680px){
+  .proj-modal{width:100vw;grid-template-columns:1fr;grid-template-rows:38vh 1fr;}
+  .modal-R{height:38vh;}
+  .m-cover{height:100%;}
+  .m-title-box{display:none;}
+}
+
+/* ══════════════════════════════════════════
+   MISC
+══════════════════════════════════════════ */
+@keyframes float { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-10px);} }
+.floating { animation: float 5s ease-in-out infinite; }
+@keyframes glitch {
+  0%,100%{transform:translate(0);clip-path:none;}
+  2%{transform:translate(-2px,0);clip-path:polygon(0 18%,100% 18%,100% 23%,0 23%);}
+  4%{transform:translate(0);clip-path:none;}
+  6%{transform:translate(2px,0);clip-path:polygon(0 62%,100% 62%,100% 67%,0 67%);}
+  8%{transform:translate(0);clip-path:none;}
+}
+.glitch:hover { animation: glitch 4s ease infinite; }
+
+@media(max-width:1024px){
+  .id-grid,.cap-grid,.vault-grid,.term-grid,.ops-panel.active{grid-template-columns:1fr;}
+}
+@media(max-width:768px){
+  nav ul{gap:1rem;}
+  nav a{font-size:.62rem;}
+  .hero-card{display:none;}
+  .hero-stats{gap:1.5rem;}
+  .missions-grid{grid-template-columns:1fr;}
+  footer{flex-direction:column;gap:.5rem;text-align:center;}
+}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-dot"></div>
+<div id="cur-glow"></div>
+<div id="scanlines"></div>
+<div id="progress"></div>
+<div id="ambient">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<canvas id="planet-cv"></canvas>
+
+<!-- BOOT -->
+<div id="boot">
+  <pre id="boot-ascii">
+  ██████  ██   ██ ██████  ██    ██ ██████  ██    ██  █████
+  ██      ██   ██ ██   ██ ██    ██ ██   ██  ██  ██  ██   ██
+  ███████ ███████ ██████  ██    ██ ██████    ████   ███████
+       ██ ██   ██ ██   ██ ██    ██ ██   ██    ██    ██   ██
+  ██████  ██   ██ ██   ██  ██████  ██   ██    ██    ██   ██</pre>
+  <div id="boot-lines">
+    <div class="bl dim">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
+    <div class="bl dim">SHAURYA.OS v2.0.25 // CYBER-INTELLIGENCE DIVISION</div>
+    <div class="bl dim">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
+    <div class="bl">&nbsp;</div>
+    <div class="bl">> [SYS] Loading security intelligence modules .......... <span style="color:#00ff88">ONLINE</span></div>
+    <div class="bl">> [GEO] Mapping geological terrain databases ........... <span style="color:#00ff88">ONLINE</span></div>
+    <div class="bl">> [AI]&nbsp; Initializing neural inference engines .......... <span style="color:#00ff88">ONLINE</span></div>
+    <div class="bl">> [NET] Establishing encrypted communications .......... <span style="color:#00ff88">ONLINE</span></div>
+    <div class="bl">> [BIO] Verifying operator credentials ................. <span style="color:#00ff88">VERIFIED</span></div>
+    <div class="bl">&nbsp;</div>
+    <div class="bl dim">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
+    <div class="bl hl">&nbsp;&nbsp;ALL SYSTEMS ONLINE — CLEARANCE GRANTED</div>
+    <div class="bl dim">&nbsp;&nbsp;OPERATOR&nbsp; : SHAURYA SORAYAN</div>
+    <div class="bl dim">&nbsp;&nbsp;DOMAIN&nbsp;&nbsp;&nbsp; : CYBERSECURITY + AI/ML + GEO INTELLIGENCE</div>
+    <div class="bl am">&nbsp;&nbsp;STATUS&nbsp;&nbsp;&nbsp; : AVAILABLE FOR OPPORTUNITIES</div>
+    <div class="bl dim">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
+  </div>
+  <button id="boot-btn">[ CLICK TO ACCESS PORTFOLIO ]</button>
+</div>
+
+<!-- MAIN SITE -->
+<div id="site" style="opacity:0;transition:opacity .9s ease;">
+
+<nav id="nav">
+  <div class="nav-logo">S.<b>SORAYAN</b> // INTEL</div>
+  <ul>
+    <li><a href="#identity">Identity</a></li>
+    <li><a href="#operations">Operations</a></li>
+    <li><a href="#missions">Missions</a></li>
+    <li><a href="#capabilities">Capabilities</a></li>
+    <li><a href="#vault">Vault</a></li>
+    <li><a href="#terminal">Terminal</a></li>
+  </ul>
+  <div class="nav-pill"><div class="nav-dot"></div>SYSTEMS ACTIVE</div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="ptcl-cv"></canvas>
+  <div class="hero-inner">
+    <div class="hero-badge r">CYBER-INTELLIGENCE PORTFOLIO</div>
+    <h1 class="hero-h1 glitch r d1">
+      <span class="h1-solid">SHAURYA</span>
+      <span class="h1-hollow">SORAYAN</span>
+    </h1>
+    <div class="hero-type-line r d2"><span id="hero-type"></span><span id="hero-cursor"></span></div>
+    <p class="hero-desc r d3">Next-generation engineer at the intersection of cybersecurity, artificial intelligence, and geological systems — building tools that protect, predict, and explore.</p>
+    <div class="hero-btns r d4">
+      <a href="#missions" class="btn-primary magnetic">View Missions</a>
+      <a href="Shaurya Sorayan Resume.pdf" download class="btn-outline magnetic"><span>Download Resume</span></a>
+    </div>
+    <div class="hero-stats r d5">
+      <div class="hstat"><div class="hstat-n">6+</div><div class="hstat-l">Projects</div></div>
+      <div class="hstat"><div class="hstat-n">5+</div><div class="hstat-l">Certifications</div></div>
+      <div class="hstat"><div class="hstat-n">Top 10</div><div class="hstat-l">National Hackathon</div></div>
+    </div>
+  </div>
+  <div class="hero-card">
+    <div class="hero-card-img"><img src="profile.JPG" alt="Shaurya Sorayan"></div>
+    <div>
+      <div class="hero-card-name">SHAURYA SORAYAN</div>
+      <div class="hero-card-role">VIT Vellore · B.Tech CSE</div>
+      <div class="hero-card-status">Available for Opportunities</div>
+    </div>
+  </div>
+</section>
+
+<div class="sec-divider"></div>
+
+<!-- IDENTITY -->
+<section id="identity" class="section">
+  <div class="container">
+    <div class="eyebrow r">Identity Verification</div>
+    <h2 class="sec-title r d1">Operator <em>Profile</em></h2>
+    <div class="id-grid">
+      <div>
+        <p class="id-bio r">Computer Science engineer at VIT Vellore with a dual focus on offensive intelligence and deep learning systems. Combines rigorous data science methodology with cybersecurity thinking — building applications that don't just process data, but defend, predict, and discover.</p>
+        <p class="id-bio r d1">Equally at home engineering LSTM forecasting frameworks for climate science, deploying real-time threat detection platforms, or exploring geospatial intelligence. Driven by the belief that the most powerful systems exist at the intersection of disciplines.</p>
+        <div class="id-tags r d2">
+          <span class="id-tag">Python</span><span class="id-tag">TensorFlow</span>
+          <span class="id-tag">Cybersecurity</span><span class="id-tag">Machine Learning</span>
+          <span class="id-tag">NLP / LLM</span><span class="id-tag">Data Science</span>
+          <span class="id-tag">Geospatial AI</span><span class="id-tag">Streamlit</span>
+        </div>
+      </div>
+      <div class="id-panels">
+        <div class="id-panel g-card r d1"><div class="id-panel-ico">EDU</div><div><div class="id-panel-lbl">Institution</div><div class="id-panel-val">VIT Vellore — B.Tech Computer Science</div></div></div>
+        <div class="id-panel g-card r d2"><div class="id-panel-ico">DOM</div><div><div class="id-panel-lbl">Primary Domains</div><div class="id-panel-val">AI/ML · Cybersecurity · Geo Intelligence</div></div></div>
+        <div class="id-panel g-card r d3"><div class="id-panel-ico">NCC</div><div><div class="id-panel-lbl">Service</div><div class="id-panel-val">NCC Cadet · Gold + Bronze — National Shooting</div></div></div>
+        <div class="id-panel g-card r d4"><div class="id-panel-ico">STS</div><div><div class="id-panel-lbl">Availability</div><div class="id-panel-val" style="color:var(--green);">ACTIVE — Open to Opportunities</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sec-divider"></div>
+
+<!-- OPERATIONS -->
+<section id="operations" class="section" style="background:var(--surface);">
+  <div class="container">
+    <div class="eyebrow r">Domain Operations</div>
+    <h2 class="sec-title r d1">Operational <em>Divisions</em></h2>
+    <p class="sec-sub r d2">Three active intelligence divisions — each with distinct visualization systems and objectives.</p>
+    <div class="ops-tabs r d3">
+      <div class="ops-tab active" data-tab="cyber">Cyber Division</div>
+      <div class="ops-tab" data-tab="ai">AI / ML Lab</div>
+      <div class="ops-tab" data-tab="geo">Geo Intelligence</div>
+    </div>
+    <div class="ops-panel active" id="tab-cyber">
+      <div class="ops-cv-wrap"><canvas id="radar-cv"></canvas><div class="ops-cv-label">THREAT RADAR // ACTIVE SCAN</div></div>
+      <div class="ops-info">
+        <div class="ops-info-tag">// CYBER DIVISION</div>
+        <h3 class="ops-info-h">Security Intelligence &amp; Threat Analysis</h3>
+        <p class="ops-info-p">Engineering AI-driven cybersecurity systems that detect, analyze, and neutralize digital threats in real time using machine learning and security domain expertise.</p>
+        <div class="ops-feats">
+          <div class="ops-feat">Real-time threat detection with ML classification</div>
+          <div class="ops-feat">CyberShield — live intelligence platform on Streamlit</div>
+          <div class="ops-feat">Vulnerability analysis and anomaly detection pipelines</div>
+          <div class="ops-feat">Security dashboard design and intelligence reporting</div>
+        </div>
+      </div>
+    </div>
+    <div class="ops-panel" id="tab-ai">
+      <div class="ops-cv-wrap"><canvas id="neural-cv"></canvas><div class="ops-cv-label">NEURAL NETWORK // INFERENCE ACTIVE</div></div>
+      <div class="ops-info">
+        <div class="ops-info-tag">// AI / ML LABORATORY</div>
+        <h3 class="ops-info-h">Deep Learning &amp; Predictive Intelligence</h3>
+        <p class="ops-info-p">Building LSTM forecasting frameworks, LLM-integrated diagnostic systems, and neural prediction engines trained on real-world scientific datasets.</p>
+        <div class="ops-feats">
+          <div class="ops-feat">LSTM-based 10-year climate emissions forecasting</div>
+          <div class="ops-feat">LLM + SNGP hybrid for genetic disorder diagnosis</div>
+          <div class="ops-feat">AI cargo optimization — 25% efficiency improvement</div>
+          <div class="ops-feat">Random Forest + regression for CO₂ country models</div>
+        </div>
+      </div>
+    </div>
+    <div class="ops-panel" id="tab-geo">
+      <div class="ops-cv-wrap"><canvas id="geo-cv"></canvas><div class="ops-cv-label">TERRAIN SCAN // GEOSPATIAL ACTIVE</div></div>
+      <div class="ops-info">
+        <div class="ops-info-tag">// GEO INTELLIGENCE DIVISION</div>
+        <h3 class="ops-info-h">Planetary Systems &amp; Earth Intelligence</h3>
+        <p class="ops-info-p">Applying data science to Earth systems — mapping emissions by nation, modelling agricultural water usage, and building geospatial AI pipelines for environmental analysis.</p>
+        <div class="ops-feats">
+          <div class="ops-feat">CO₂ emissions modelling by country using geospatial data</div>
+          <div class="ops-feat">Climate AI integrating industrial + geological factors</div>
+          <div class="ops-feat">Smart irrigation platform for agricultural communities</div>
+          <div class="ops-feat">Earth-system multivariate time series analysis</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sec-divider"></div>
+
+<!-- MISSIONS -->
+<section id="missions" class="section">
+  <div class="container">
+    <div class="eyebrow r">Mission Archive</div>
+    <h2 class="sec-title r d1">Classified <em>Operations</em></h2>
+    <p class="sec-sub r d2">Six active mission files. Click any card to access the full intelligence dossier.</p>
+    <div class="missions-grid">
+      <div class="mc r" data-proj="p1" style="--bg-img:url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80')">
+        <div class="mc-head"><div class="mc-cls">CLIMATE-AI // DEEP LEARNING</div><div class="mc-id">OP-001</div></div>
+        <div class="mc-body">
+          <div class="mc-title">Multivariate Time Series Analysis — Global GHG &amp; Energy Emissions</div>
+          <div class="mc-desc">LSTM deep learning framework predicting global greenhouse gas and energy trends across a 10-year forecast horizon, integrating CO₂, methane, renewables, and industrial data.</div>
+          <div class="mc-stack"><span class="mc-chip">Python</span><span class="mc-chip">TensorFlow</span><span class="mc-chip">LSTM</span><span class="mc-chip">Time Series</span><span class="mc-chip">Climate AI</span></div>
+        </div>
+        <div class="mc-foot"><div><a href="https://github.com/shaurya269" target="_blank" class="mc-link" onclick="event.stopPropagation()">GitHub</a></div><div class="mc-open">ACCESS FILE</div></div>
+      </div>
+      <div class="mc r d1" data-proj="p2" style="--bg-img:url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=900&q=80')">
+        <div class="mc-head"><div class="mc-cls">CYBERSECURITY // LIVE</div><div class="mc-id">OP-002</div></div>
+        <div class="mc-body">
+          <div class="mc-title">CyberShield — AI Cybersecurity Intelligence App</div>
+          <div class="mc-desc">AI-powered threat analysis platform with real-time intelligence feeds. Deployed on Streamlit with live vulnerability detection and security dashboarding.</div>
+          <div class="mc-stack"><span class="mc-chip">Python</span><span class="mc-chip">Streamlit</span><span class="mc-chip">Machine Learning</span><span class="mc-chip">Cybersecurity</span></div>
+        </div>
+        <div class="mc-foot"><div><a href="https://cybershield009.streamlit.app/" target="_blank" class="mc-link" onclick="event.stopPropagation()">Live Demo</a><a href="https://github.com/shaurya269" target="_blank" class="mc-link" onclick="event.stopPropagation()">GitHub</a></div><div class="mc-open">ACCESS FILE</div></div>
+      </div>
+      <div class="mc r d2" data-proj="p3" style="--bg-img:url('https://images.unsplash.com/photo-1611273426858-450d8e3c9fce?auto=format&fit=crop&w=900&q=80')">
+        <div class="mc-head"><div class="mc-cls">MACHINE LEARNING // GEO</div><div class="mc-id">OP-003</div></div>
+        <div class="mc-body">
+          <div class="mc-title">CO₂ Emissions Prediction by Countries using ML</div>
+          <div class="mc-desc">Predictive model using GDP, population, energy, and industrial activity for country-level CO₂ forecasting. Achieves high accuracy via Random Forest and regression pipelines.</div>
+          <div class="mc-stack"><span class="mc-chip">Python</span><span class="mc-chip">Pandas</span><span class="mc-chip">Random Forest</span><span class="mc-chip">Matplotlib</span></div>
+        </div>
+        <div class="mc-foot"><div><a href="https://github.com/shaurya269" target="_blank" class="mc-link" onclick="event.stopPropagation()">GitHub</a></div><div class="mc-open">ACCESS FILE</div></div>
+      </div>
+      <div class="mc r" data-proj="p4" style="--bg-img:url('https://images.unsplash.com/photo-1446776877081-d282a0f896e2?auto=format&fit=crop&w=900&q=80')">
+        <div class="mc-head"><div class="mc-cls">SPACE TECH // TOP 10 NATIONAL</div><div class="mc-id">OP-004</div></div>
+        <div class="mc-body">
+          <div class="mc-title">SMART Cargo Management — Space Hackathon</div>
+          <div class="mc-desc">AI cargo optimization for space missions reducing astronaut logistics time by 25%. 3D stowage visualization, mission-time simulation. Team InnovAIte — Top 10 nationally.</div>
+          <div class="mc-stack"><span class="mc-chip">Python</span><span class="mc-chip">Neural Networks</span><span class="mc-chip">3D Viz</span><span class="mc-chip">Space Tech</span></div>
+        </div>
+        <div class="mc-foot"><div><a href="https://github.com/shaurya269" target="_blank" class="mc-link" onclick="event.stopPropagation()">GitHub</a></div><div class="mc-open">ACCESS FILE</div></div>
+      </div>
+      <div class="mc r d1" data-proj="p5" style="--bg-img:url('https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&w=900&q=80')">
+        <div class="mc-head"><div class="mc-cls">NLP // RESEARCH</div><div class="mc-id">OP-005</div></div>
+        <div class="mc-body">
+          <div class="mc-title">GeneLang — LLM + SNGP for Genetic Disorder Diagnosis</div>
+          <div class="mc-desc">Integrated LLM with Stochastic Neural Gaussian Processes for genetic disorder diagnosis. Statistical analysis, data preprocessing, and manuscript contribution.</div>
+          <div class="mc-stack"><span class="mc-chip">Python</span><span class="mc-chip">NLP</span><span class="mc-chip">LLM</span><span class="mc-chip">SNGP</span><span class="mc-chip">TensorFlow</span></div>
+        </div>
+        <div class="mc-foot"><div><a href="https://github.com/shaurya269" target="_blank" class="mc-link" onclick="event.stopPropagation()">GitHub</a></div><div class="mc-open">ACCESS FILE</div></div>
+      </div>
+      <div class="mc r d2" data-proj="p6" style="--bg-img:url('https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80')">
+        <div class="mc-head"><div class="mc-cls">WEB DEV // UX</div><div class="mc-id">OP-006</div></div>
+        <div class="mc-body">
+          <div class="mc-title">Water Conscious — Smart Irrigation Platform</div>
+          <div class="mc-desc">Farmer-focused smart irrigation platform with responsive design and UX-driven development for agricultural communities requiring precision water management tools.</div>
+          <div class="mc-stack"><span class="mc-chip">HTML</span><span class="mc-chip">CSS</span><span class="mc-chip">JavaScript</span><span class="mc-chip">UX Design</span></div>
+        </div>
+        <div class="mc-foot"><div><a href="https://github.com/shaurya269" target="_blank" class="mc-link" onclick="event.stopPropagation()">GitHub</a></div><div class="mc-open">ACCESS FILE</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sec-divider"></div>
+
+<!-- CAPABILITIES -->
+<section id="capabilities" class="section" style="background:var(--surface);">
+  <div class="container">
+    <div class="eyebrow r">System Capabilities</div>
+    <h2 class="sec-title r d1">Technical <em>Arsenal</em></h2>
+    <p class="sec-sub r d2">Core skills and technologies powering each division — measured, validated, deployed.</p>
+    <div class="cap-grid">
+      <div class="r">
+        <div class="cap-sub-title">// Core Languages &amp; Frameworks</div>
+        <div class="sk" data-pct="92"><div class="sk-row"><span>Python</span><span class="sk-pct">92%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk" data-pct="82"><div class="sk-row"><span>TensorFlow / Keras</span><span class="sk-pct">82%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk" data-pct="78"><div class="sk-row"><span>Scikit-learn / ML Ops</span><span class="sk-pct">78%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk" data-pct="75"><div class="sk-row"><span>Pandas / NumPy / Matplotlib</span><span class="sk-pct">75%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk" data-pct="70"><div class="sk-row"><span>NLP / LLM / Transformers</span><span class="sk-pct">70%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk" data-pct="68"><div class="sk-row"><span>Streamlit / FastAPI</span><span class="sk-pct">68%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+      </div>
+      <div class="r d1">
+        <div class="cap-sub-title">// Intelligence Domains</div>
+        <div class="sk am" data-pct="80"><div class="sk-row"><span>Cybersecurity &amp; Threat Analysis</span><span class="sk-pct">80%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk am" data-pct="85"><div class="sk-row"><span>Data Science &amp; Analytics</span><span class="sk-pct">85%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk am" data-pct="72"><div class="sk-row"><span>Geospatial &amp; Climate AI</span><span class="sk-pct">72%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk am" data-pct="74"><div class="sk-row"><span>Deep Learning Architecture</span><span class="sk-pct">74%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk am" data-pct="65"><div class="sk-row"><span>Research &amp; Technical Writing</span><span class="sk-pct">65%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="sk am" data-pct="70"><div class="sk-row"><span>Web Dev / UI Engineering</span><span class="sk-pct">70%</span></div><div class="sk-track"><div class="sk-fill"></div></div></div>
+        <div class="cap-sub-title" style="margin-top:2rem;">// Deployed Technologies</div>
+        <div class="tech-grid">
+          <div class="t-chip">Google Cloud</div><div class="t-chip">Vertex AI</div>
+          <div class="t-chip">Streamlit</div><div class="t-chip">Git / GitHub</div>
+          <div class="t-chip">Jupyter</div><div class="t-chip">SQL</div>
+          <div class="t-chip">OpenCV</div><div class="t-chip">Matplotlib</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sec-divider"></div>
+
+<!-- VAULT -->
+<section id="vault" class="section">
+  <div class="container">
+    <div class="eyebrow r">Intelligence Vault</div>
+    <h2 class="sec-title r d1">Credentials &amp; <em>Achievements</em></h2>
+    <p class="sec-sub r d2">Verified certifications, academic credentials, and mission-level distinctions.</p>
+    <div class="vault-grid">
+      <div>
+        <div class="v-col-title">// Certification Registry</div>
+        <div class="cert r"><div class="cert-name">Google Gen AI — Beginner, Intermediate &amp; Advanced</div><div class="cert-by">GOOGLE CLOUD</div></div>
+        <div class="cert r d1"><div class="cert-name">Prompt Design in Vertex AI Skill Badge</div><div class="cert-by">GOOGLE CLOUD</div></div>
+        <div class="cert r d2"><div class="cert-name">Getting Started with Artificial Intelligence</div><div class="cert-by">IBM</div></div>
+        <div class="cert r d3"><div class="cert-name">Journey to Cloud: Envisioning Your Solution</div><div class="cert-by">IBM</div></div>
+        <div class="cert r d4"><div class="cert-name">Machine Learning</div><div class="cert-by">SMARTINTERNZ</div></div>
+        <div class="v-col-title" style="margin-top:2.5rem;">// Education</div>
+        <div class="edu r"><div class="edu-deg">B.Tech — Computer Science &amp; Engineering</div><div class="edu-inst">VIT Vellore</div><div class="edu-yr">CURRENT · ACTIVE ENROLLMENT</div></div>
+      </div>
+      <div>
+        <div class="v-col-title">// Achievements &amp; Distinctions</div>
+        <div class="ach r"><div class="ach-ico">GOLD</div><div class="ach-txt">Gold Medal — IPSC Interschool Shooting Championships (10m Rifle .177, Group Category)</div></div>
+        <div class="ach r d1"><div class="ach-ico">BRNZ</div><div class="ach-txt">Bronze Medal — IPSC Interschool Shooting Championships (10m Rifle .177, Individual Category)</div></div>
+        <div class="ach r d2"><div class="ach-ico">NAT</div><div class="ach-txt">Qualified and competed in National Shooting Championships (10m Air Rifle .177)</div></div>
+        <div class="ach r d3"><div class="ach-ico">TOP10</div><div class="ach-txt">Top 10 Nationally — SMART Cargo Management, Space Hackathon (Team InnovAIte)</div></div>
+        <div class="ach r d4"><div class="ach-ico">NCC</div><div class="ach-txt">National Cadet Corps (NCC) — discipline, leadership, and national service training</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="sec-divider"></div>
+
+<!-- TERMINAL -->
+<section id="terminal" class="section" style="background:var(--surface);">
+  <div class="container">
+    <div class="eyebrow r">Access Terminal</div>
+    <h2 class="sec-title r d1">Establish <em>Contact</em></h2>
+    <p class="sec-sub r d2">Open a secure channel. Encrypted. Response within 24 hours.</p>
+    <div class="term-grid">
+      <div class="term-links">
+        <a class="t-link r" href="mailto:shauryasorayan2004@gmail.com"><div class="t-lbl">EMAIL</div><div class="t-val">shauryasorayan2004@gmail.com</div></a>
+        <a class="t-link r d1" href="https://www.linkedin.com/in/shaurya-sorayan-7a66852aa/" target="_blank"><div class="t-lbl">LINKEDIN</div><div class="t-val">linkedin.com/in/shaurya-sorayan</div></a>
+        <a class="t-link r d2" href="https://github.com/shaurya269" target="_blank"><div class="t-lbl">GITHUB</div><div class="t-val">github.com/shaurya269</div></a>
+        <a class="t-link r d3" href="https://cybershield009.streamlit.app/" target="_blank"><div class="t-lbl">LIVE APP</div><div class="t-val">cybershield009.streamlit.app</div></a>
+        <a class="t-link r d4" href="Shaurya Sorayan Resume.pdf" download><div class="t-lbl">RESUME</div><div class="t-val">Download PDF — Shaurya Sorayan</div></a>
+      </div>
+      <div class="term-form r d1">
+        <form id="cform" novalidate>
+          <label class="f-label" for="f-name">Operator Name</label>
+          <input class="f-input" id="f-name" type="text" placeholder="Your name" required>
+          <label class="f-label" for="f-org">Organization</label>
+          <input class="f-input" id="f-org" type="text" placeholder="Company / Institute">
+          <label class="f-label" for="f-msg">Message</label>
+          <textarea class="f-input" id="f-msg" placeholder="Your message..." required></textarea>
+          <button class="f-submit" id="f-submit" type="submit">TRANSMIT MESSAGE</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="f-logo">SHAURYA SORAYAN // INTEL DIV © 2025</div>
+  <div class="f-copy">Classified Portfolio — All rights reserved</div>
+</footer>
+</div><!-- /site -->
+
+<!-- MODAL -->
+<div id="proj-backdrop" class="proj-backdrop"></div>
+<div id="proj-modal" class="proj-modal" role="dialog" aria-modal="true">
+  <button id="modal-x" class="modal-x">×</button>
+  <div class="modal-L">
+    <div class="m-cls" id="m-cls"></div>
+    <div class="m-head-title" id="m-htitle"></div>
+    <p class="m-desc" id="m-desc"></p>
+    <div><div class="m-stack-lbl">Tech Stack</div><div class="m-chips" id="m-chips"></div></div>
+    <div class="m-foot" id="m-foot"></div>
+  </div>
+  <div class="modal-R">
+    <div class="m-grid"></div>
+    <img id="m-img" class="m-cover" src="" alt="">
+    <div class="m-fade"></div>
+    <div class="m-title-box"><h2 id="m-title-r"></h2></div>
+  </div>
+</div>
+
+<script>
+gsap.registerPlugin(ScrollTrigger);
+
+/* ─── LENIS ─── */
+const lenis = new Lenis({ duration: 1.25, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true });
+lenis.on('scroll', ScrollTrigger.update);
+gsap.ticker.add(t => lenis.raf(t * 1000));
+gsap.ticker.lagSmoothing(0);
+
+/* ─── BOOT ─── */
+const bootEls  = document.querySelectorAll('.bl');
+const bootBtn  = document.getElementById('boot-btn');
+const site     = document.getElementById('site');
+const bootEl   = document.getElementById('boot');
+bootEls.forEach((el, i) => setTimeout(() => el.classList.add('on'), 180 + i * 260));
+setTimeout(() => bootBtn.classList.add('on'), 180 + bootEls.length * 260 + 500);
+function enter() {
+  bootEl.classList.add('off');
+  site.style.opacity = '1';
+  initHeroTL();
+  initGlobe();
+  initParticles();
+  initRadar();
+}
+bootBtn.addEventListener('click', enter);
+document.addEventListener('keydown', e => { if (!bootEl.classList.contains('off')) enter(); });
+
+/* ─── CURSOR + GLOW ─── */
+const curRing = document.getElementById('cur');
+const curDot  = document.getElementById('cur-dot');
+const curGlow = document.getElementById('cur-glow');
+let mx = 0, my = 0, cx = 0, cy = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  curGlow.style.left = mx + 'px';
+  curGlow.style.top  = my + 'px';
+});
+(function animCur() {
+  cx += (mx - cx) * .12; cy += (my - cy) * .12;
+  curRing.style.left = mx + 'px'; curRing.style.top  = my + 'px';
+  curDot.style.left  = cx + 'px'; curDot.style.top   = cy + 'px';
+  requestAnimationFrame(animCur);
+})();
+document.querySelectorAll('a,button,[data-proj],.ops-tab,.mc-link,.mc,.magnetic').forEach(el => {
+  el.addEventListener('mouseenter', () => curRing.classList.add('hover'));
+  el.addEventListener('mouseleave', () => curRing.classList.remove('hover'));
+});
+
+/* ─── ANIMATED BORDER ─── */
+let ba = 0;
+setInterval(() => {
+  ba = (ba + 0.7) % 360;
+  document.documentElement.style.setProperty('--ba', ba + 'deg');
+}, 16);
+
+/* ─── SCROLL ─── */
+const progressBar = document.getElementById('progress');
+const navLinks = document.querySelectorAll('nav a');
+const sections = [...document.querySelectorAll('section[id]')];
+lenis.on('scroll', ({ scroll }) => {
+  const dh  = document.documentElement.scrollHeight - window.innerHeight;
+  progressBar.style.width = (scroll / dh * 100) + '%';
+  let cur = '';
+  sections.forEach(s => { if (scroll >= s.offsetTop - 220) cur = s.id; });
+  navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur));
+  document.querySelectorAll('.r:not(.on),.rl:not(.on),.rr:not(.on)').forEach(el => {
+    if (el.getBoundingClientRect().top < window.innerHeight - 70) el.classList.add('on');
+  });
+});
+
+/* ─── HERO ENTRANCE TL ─── */
+function initHeroTL() {
+  gsap.from('.hero-badge',  { opacity: 0, y: 16, duration: .7, delay: .3 });
+  gsap.from('.h1-solid',    { opacity: 0, y: 40, duration: .9, delay: .5, ease: 'power4.out' });
+  gsap.from('.h1-hollow',   { opacity: 0, y: 40, duration: .9, delay: .65, ease: 'power4.out' });
+  gsap.from('.hero-type-line', { opacity: 0, x: -20, duration: .7, delay: .85 });
+  gsap.from('.hero-desc',   { opacity: 0, y: 18, duration: .8, delay: .95 });
+  gsap.from('.hero-btns .btn-primary, .hero-btns .btn-outline', { opacity: 0, y: 16, stagger: .12, duration: .7, delay: 1.1 });
+  gsap.from('.hero-stats .hstat',  { opacity: 0, y: 14, stagger: .1, duration: .6, delay: 1.3 });
+  gsap.from('.hero-card',   { opacity: 0, x: 20, duration: .8, delay: 1.5 });
+}
+
+/* ─── MAGNETIC ─── */
+document.querySelectorAll('.magnetic').forEach(el => {
+  el.addEventListener('mousemove', e => {
+    const r = el.getBoundingClientRect();
+    gsap.to(el, { x: (e.clientX - r.left - r.width / 2) * .28, y: (e.clientY - r.top - r.height / 2) * .28, duration: .4, ease: 'power2.out' });
+  });
+  el.addEventListener('mouseleave', () => gsap.to(el, { x: 0, y: 0, duration: .7, ease: 'elastic.out(1,.45)' }));
+});
+
+/* ─── TYPING ─── */
+const roles = ['Cybersecurity Engineer', 'AI / ML Developer', 'Deep Learning Researcher', 'Geological Intelligence Analyst', 'Data Science Specialist'];
+let ri = 0, ci = 0, del = false;
+const tyEl = document.getElementById('hero-type');
+function type() {
+  const w = roles[ri];
+  if (!del) { tyEl.textContent = w.slice(0, ++ci); if (ci === w.length) { del = true; setTimeout(type, 2000); return; } }
+  else       { tyEl.textContent = w.slice(0, --ci); if (ci === 0) { del = false; ri = (ri + 1) % roles.length; } }
+  setTimeout(type, del ? 42 : 72);
+}
+setTimeout(type, 1200);
+
+/* ─── THREE.JS GLOBE ─── */
+/* ─── PLANET SYSTEM ─── */
+let pRen, pCam, pScn, pGrp, pTick = 0;
+let topoCache = null;
+fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(r=>r.json()).then(d=>{ topoCache=d; }).catch(()=>{});
+
+const CYN=0x00e5ff;
+function ll2v(lat,lng,R) {
+  const phi=(90-lat)*Math.PI/180,theta=(lng+180)*Math.PI/180;
+  return new THREE.Vector3(-(R*Math.sin(phi)*Math.cos(theta)),R*Math.cos(phi),R*Math.sin(phi)*Math.sin(theta));
+}
+function addGrid(g,R) {
+  const m=new THREE.LineBasicMaterial({color:CYN,transparent:true,opacity:.05});
+  for(let lat=-80;lat<=80;lat+=20){const pts=[];for(let lng=0;lng<=360;lng+=3)pts.push(ll2v(lat,lng,R));g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m));}
+  for(let lng=0;lng<360;lng+=30){const pts=[];for(let lat=-90;lat<=90;lat+=3)pts.push(ll2v(lat,lng,R));g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m));}
+}
+
+function buildEarth(g,R) {
+  g.rotation.x=.28;
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(R,48,48),new THREE.MeshBasicMaterial({color:0x020810,transparent:true,opacity:.96})));
+  for(let i=0;i<4;i++)
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(R*(1.03+i*.022),32,32),new THREE.MeshBasicMaterial({color:CYN,transparent:true,opacity:.022-i*.005,side:THREE.BackSide})));
+  addGrid(g,R);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(R*1.055,R*1.075,64),new THREE.MeshBasicMaterial({color:CYN,transparent:true,opacity:.14,side:THREE.DoubleSide}));
+  g.add(ring); g._ring=ring;
+  if(topoCache){
+    const cm=new THREE.LineBasicMaterial({color:CYN,transparent:true,opacity:.68});
+    const bm=new THREE.LineBasicMaterial({color:0x005577,transparent:true,opacity:.35});
+    const geo=(coords,mat)=>coords.forEach(r=>{const pts=r.map(([ln,la])=>ll2v(la,ln,R));if(pts.length>1)g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),mat));});
+    geo(topojson.mesh(topoCache,topoCache.objects.land).coordinates,cm);
+    geo(topojson.mesh(topoCache,topoCache.objects.countries,(a,b)=>a!==b).coordinates,bm);
+  }
+}
+
+function initGlobe() {
+  const cv=document.getElementById('planet-cv');
+  pRen=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});
+  pRen.setPixelRatio(Math.min(devicePixelRatio,2));
+  const resize=()=>{const W=window.innerWidth,H=window.innerHeight;pRen.setSize(W,H);if(pCam){pCam.aspect=W/H;pCam.updateProjectionMatrix();}};
+  resize(); window.addEventListener('resize',resize);
+  pScn=new THREE.Scene();
+  pCam=new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,.1,100);
+  pCam.position.z=3.2;
+  pGrp=new THREE.Group();
+  pGrp.position.x=1.25;
+  pScn.add(pGrp);
+  buildEarth(pGrp,1);
+  gsap.to(cv,{opacity:0,scrollTrigger:{trigger:'#hero',start:'bottom 70%',end:'bottom 10%',scrub:true}});
+  (function loop(){
+    requestAnimationFrame(loop);
+    pTick+=.02;
+    pGrp.rotation.y+=.0025;
+    if(pGrp._ring)pGrp._ring.material.opacity=.1+.06*Math.sin(pTick);
+    pRen.render(pScn,pCam);
+  })();
+}
+
+/* ─── PARTICLES ─── */
+function initParticles() {
+  const cv = document.getElementById('ptcl-cv');
+  const ctx = cv.getContext('2d');
+  const resize = () => { cv.width = window.innerWidth; cv.height = window.innerHeight; };
+  resize(); window.addEventListener('resize', resize);
+  const pts = Array.from({ length: 90 }, () => ({
+    x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+    vx: (Math.random() - .5) * .22, vy: (Math.random() - .5) * .22,
+    r: Math.random() * 1.4 + .4
+  }));
+  (function draw() {
+    requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    pts.forEach(p => {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > cv.width)  p.vx *= -1;
+      if (p.y < 0 || p.y > cv.height) p.vy *= -1;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,229,255,.28)'; ctx.fill();
+    });
+    for (let i = 0; i < pts.length; i++)
+      for (let j = i + 1; j < pts.length; j++) {
+        const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < 95) {
+          ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.strokeStyle = `rgba(0,229,255,${(1 - d / 95) * .07})`; ctx.lineWidth = .5; ctx.stroke();
+        }
+      }
+  })();
+}
+
+/* ─── RADAR ─── */
+function initRadar() {
+  const cv = document.getElementById('radar-cv');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const S = cv.parentElement.clientWidth;
+  cv.width = S; cv.height = S;
+  const cx = S / 2, cy = S / 2, R = S / 2 - 22;
+  let angle = 0;
+  const blips = Array.from({ length: 8 }, () => ({ r: Math.random() * R * .8 + R * .1, a: Math.random() * Math.PI * 2, life: 0 }));
+  (function draw() {
+    requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, S, S);
+    [1, .75, .5, .25].forEach(f => {
+      ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(0,229,255,.13)'; ctx.lineWidth = 1; ctx.stroke();
+    });
+    ctx.strokeStyle = 'rgba(0,229,255,.1)'; ctx.lineWidth = 1;
+    [[cx-R,cy,cx+R,cy],[cx,cy-R,cx,cy+R]].forEach(([x1,y1,x2,y2]) => {
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    });
+    for (let i = 0; i < 90; i++) {
+      const a = angle - i * (Math.PI / 180) * 2.2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a - .038, a); ctx.closePath();
+      ctx.fillStyle = `rgba(0,229,255,${((90 - i) / 90) * .2})`; ctx.fill();
+    }
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(R,0);
+    ctx.strokeStyle = 'rgba(0,229,255,.85)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+    blips.forEach(b => {
+      const da = ((angle % (Math.PI*2)) - b.a + Math.PI*4) % (Math.PI*2);
+      if (da < .07) b.life = 1;
+      if (b.life > 0) {
+        ctx.beginPath(); ctx.arc(cx + b.r * Math.cos(b.a), cy + b.r * Math.sin(b.a), 3.5, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(0,255,136,${b.life})`; ctx.fill();
+        b.life -= .007;
+      }
+    });
+    angle += .016;
+  })();
+}
+
+/* ─── NEURAL ─── */
+function initNeural() {
+  const cv = document.getElementById('neural-cv');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const W = cv.parentElement.clientWidth;
+  cv.width = W; cv.height = W;
+  const nodes = Array.from({ length: 38 }, () => ({
+    x: Math.random()*W, y: Math.random()*W,
+    vx: (Math.random()-.5)*.38, vy: (Math.random()-.5)*.38,
+    r: Math.random()*2.2+1.3, p: Math.random()*Math.PI*2
+  }));
+  (function draw() {
+    requestAnimationFrame(draw);
+    ctx.clearRect(0, 0, W, W);
+    nodes.forEach(n => { n.x+=n.vx; n.y+=n.vy; n.p+=.022; if(n.x<0||n.x>W)n.vx*=-1; if(n.y<0||n.y>W)n.vy*=-1; });
+    for (let i = 0; i < nodes.length; i++)
+      for (let j = i+1; j < nodes.length; j++) {
+        const dx=nodes[i].x-nodes[j].x, dy=nodes[i].y-nodes[j].y, d=Math.sqrt(dx*dx+dy*dy);
+        if (d < 105) { ctx.beginPath(); ctx.moveTo(nodes[i].x,nodes[i].y); ctx.lineTo(nodes[j].x,nodes[j].y); ctx.strokeStyle=`rgba(0,229,255,${(1-d/105)*.22})`; ctx.lineWidth=.6; ctx.stroke(); }
+      }
+    nodes.forEach(n => {
+      const s = .85 + .15*Math.sin(n.p);
+      ctx.beginPath(); ctx.arc(n.x,n.y,n.r*s,0,Math.PI*2); ctx.fillStyle='rgba(0,229,255,.65)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(n.x,n.y,n.r*s+5,0,Math.PI*2); ctx.fillStyle='rgba(0,229,255,.06)'; ctx.fill();
+    });
+  })();
+}
+
+/* ─── GEO TERRAIN ─── */
+function initGeo() {
+  const cv = document.getElementById('geo-cv');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const W = cv.parentElement.clientWidth;
+  cv.width = W; cv.height = W;
+  let t = 0;
+  const cols = 26, rows = 26, cw = W/cols, ch = W/rows;
+  function n(x,y,t){ return Math.sin(x*.5+t)*Math.cos(y*.4+t*.7)*.5+Math.sin(x*.2-t*.5)*.3+Math.cos(y*.3+t*.3)*.2; }
+  (function draw() {
+    requestAnimationFrame(draw);
+    ctx.clearRect(0,0,W,W); t+=.011;
+    for(let r=0;r<=rows;r++) for(let c=0;c<cols;c++) {
+      const h1=n(c,r,t), h2=n(c+1,r,t);
+      ctx.beginPath(); ctx.moveTo(c*cw, r*ch+h1*18); ctx.lineTo((c+1)*cw, r*ch+h2*18);
+      ctx.strokeStyle=`rgba(255,140,0,${.09+Math.abs(h1)*.28})`; ctx.lineWidth=.7; ctx.stroke();
+    }
+    for(let c=0;c<=cols;c++) for(let r=0;r<rows;r++) {
+      const h1=n(c,r,t), h2=n(c,r+1,t);
+      ctx.beginPath(); ctx.moveTo(c*cw,r*ch+h1*18); ctx.lineTo(c*cw,(r+1)*ch+h2*18);
+      ctx.strokeStyle='rgba(255,140,0,.06)'; ctx.lineWidth=.5; ctx.stroke();
+    }
+    const sy=(t*28)%W;
+    const g=ctx.createLinearGradient(0,sy-8,0,sy+8);
+    g.addColorStop(0,'transparent'); g.addColorStop(.5,'rgba(255,140,0,.2)'); g.addColorStop(1,'transparent');
+    ctx.fillStyle=g; ctx.fillRect(0,sy-8,W,16);
+  })();
+}
+
+/* ─── OPS TABS ─── */
+let neuralR=false, geoR=false;
+document.querySelectorAll('.ops-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.ops-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.ops-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    if (tab.dataset.tab==='ai'  && !neuralR) { neuralR=true; initNeural(); }
+    if (tab.dataset.tab==='geo' && !geoR)    { geoR=true;    initGeo();    }
+  });
+});
+
+/* ─── SKILL BARS ─── */
+new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll('.sk').forEach(s => {
+        const fill = s.querySelector('.sk-fill');
+        setTimeout(() => fill.style.width = (s.dataset.pct || 0) + '%', 100);
+      });
+    }
+  });
+}, { threshold: .3 }).observe(document.querySelector('.cap-grid') || document.body);
+
+/* ─── MODAL ─── */
+const PROJS = {
+  p1:{cat:'CLIMATE-AI // DEEP LEARNING',title:'Multivariate Time Series Analysis — Global GHG & Energy Emissions',desc:'Designed and implemented a deep learning framework using LSTM networks to predict global greenhouse gas emissions and energy consumption trends. Integrated CO₂, methane, coal, oil, renewables, population, and industrial data to generate robust 10-year forecasts supporting sustainability policymakers.',stack:['Python','TensorFlow','LSTM','Time Series','NumPy','Pandas','Climate AI'],img:'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=900&q=80',gh:'https://github.com/shaurya269',live:null},
+  p2:{cat:'CYBERSECURITY // LIVE DEPLOYMENT',title:'CyberShield — AI Cybersecurity Intelligence App',desc:'AI-powered cybersecurity application providing live threat analysis and security intelligence. Analyses threats in real-time using machine learning to detect vulnerabilities and surface actionable insights. Deployed and publicly accessible on Streamlit.',stack:['Python','Streamlit','Machine Learning','Cybersecurity','AI'],img:'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=900&q=80',gh:'https://github.com/shaurya269',live:'https://cybershield009.streamlit.app/'},
+  p3:{cat:'MACHINE LEARNING // GEO INTELLIGENCE',title:'CO₂ Emissions Prediction by Countries',desc:'Built a predictive model using population, GDP, energy consumption, and industrial activity to forecast country-level CO₂ emissions. Applied regression and Random Forest models achieving high prediction accuracy for climate research and policy insights.',stack:['Python','Pandas','NumPy','Matplotlib','Random Forest','Regression'],img:'https://images.unsplash.com/photo-1611273426858-450d8e3c9fce?auto=format&fit=crop&w=900&q=80',gh:'https://github.com/shaurya269',live:null},
+  p4:{cat:'SPACE TECHNOLOGY // TOP 10 NATIONAL',title:'SMART Cargo Management System — Space Hackathon',desc:'Developed an AI-powered cargo management system to optimise stowage, retrieval, and disposal of supplies for space missions, reducing astronaut logistics time by 25%. Implemented 3D visualisation of storage dynamics and mission-time simulation.',stack:['Python','Neural Networks','Data Science','3D Visualization','Predictive Modelling'],img:'https://images.unsplash.com/photo-1446776877081-d282a0f896e2?auto=format&fit=crop&w=900&q=80',gh:'https://github.com/shaurya269',live:null},
+  p5:{cat:'NLP // RESEARCH PUBLICATION',title:'GeneLang — LLM + SNGP for Genetic Disorder Diagnosis',desc:'Integrated Large Language Model and Stochastic Neural Gaussian Processes for genetic disorder diagnosis. Contributed statistical and computational analysis, data preprocessing, manuscript writing, and performance benchmarking.',stack:['Python','NLP','LLM','SNGP','TensorFlow','Statistical Analysis'],img:'https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&w=900&q=80',gh:'https://github.com/shaurya269',live:null},
+  p6:{cat:'WEB DEVELOPMENT // UX ENGINEERING',title:'Water Conscious — Smart Irrigation Platform',desc:'Built a farmer-focused irrigation support website with responsive design for improved usability across devices. Applied front-end development and UX principles to create a functional, accessible platform for agricultural communities.',stack:['HTML','CSS','JavaScript','Responsive Design','UX Design'],img:'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80',gh:'https://github.com/shaurya269',live:null}
+};
+const pBd = document.getElementById('proj-backdrop');
+const pMd = document.getElementById('proj-modal');
+function openP(id) {
+  const p = PROJS[id]; if (!p) return;
+  document.getElementById('m-cls').textContent    = p.cat;
+  document.getElementById('m-htitle').textContent = p.title;
+  document.getElementById('m-desc').textContent   = p.desc;
+  document.getElementById('m-title-r').textContent= p.title;
+  document.getElementById('m-img').src            = p.img;
+  document.getElementById('m-img').alt            = p.title;
+  document.getElementById('m-chips').innerHTML    = p.stack.map(t => `<span class="m-chip">${t}</span>`).join('');
+  const ft = document.getElementById('m-foot'); ft.innerHTML = '';
+  if (p.gh)   ft.innerHTML += `<a href="${p.gh}"   target="_blank" class="m-btn-gh">GitHub &rarr;</a>`;
+  if (p.live) ft.innerHTML += `<a href="${p.live}" target="_blank" class="m-btn-live">Live Demo &rarr;</a>`;
+  pBd.classList.add('open'); pMd.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeP() { pBd.classList.remove('open'); pMd.classList.remove('open'); document.body.style.overflow = ''; }
+document.getElementById('modal-x').addEventListener('click', closeP);
+pBd.addEventListener('click', closeP);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeP(); });
+document.querySelectorAll('.mc[data-proj]').forEach(c => c.addEventListener('click', () => openP(c.dataset.proj)));
+
+/* ─── FORM ─── */
+document.getElementById('cform').addEventListener('submit', e => {
+  e.preventDefault();
+  const btn = document.getElementById('f-submit');
+  btn.textContent = 'TRANSMISSION COMPLETE'; btn.style.background = 'linear-gradient(135deg,var(--green),#00aa55)'; btn.disabled = true;
+  setTimeout(() => { btn.textContent='TRANSMIT MESSAGE'; btn.style.background=''; btn.disabled=false; e.target.reset(); }, 3000);
+});
+
+/* ─── GSAP SCROLL REVEALS ─── */
+document.querySelectorAll('.sec-title,.eyebrow,.sec-sub').forEach(el => {
+  gsap.from(el, { opacity: 0, y: 20, duration: .85, scrollTrigger: { trigger: el, start: 'top 88%' } });
+});
+</script>
+</body>
+</html>
